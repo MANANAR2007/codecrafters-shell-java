@@ -7,6 +7,9 @@ public class Main {
             
             Scanner sc = new Scanner(System.in);
             String command = sc.nextLine();
+            if(command.startsWith("echo")){
+                System.out.println(command.substring(5));
+            }
             if(command.equals("exit")){
                 break;
             }
