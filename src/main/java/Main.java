@@ -1,4 +1,6 @@
 import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Scanner;
 
 public class Main {
@@ -11,20 +13,20 @@ public class Main {
             String command = sc.nextLine();
 
             // echo
-            if (command.startsWith("echo")) {
+            if (command.startsWith("echo ")) {
                 System.out.println(command.substring(5));
             }
+
             // type
-            else if (command.startsWith("type")) {
+            else if (command.startsWith("type ")) {
                 String cmd = command.substring(5);
 
-                // builtin
+                // builtins
                 if (cmd.equals("echo") || cmd.equals("type") || cmd.equals("exit")) {
                     System.out.println(cmd + " is a shell builtin");
                     continue;
                 }
 
-                // path
                 String pathEnv = System.getenv("PATH");
                 String[] paths = pathEnv.split(File.pathSeparator);
 
@@ -40,16 +42,17 @@ public class Main {
                     }
                 }
 
-                // not found
                 if (!found) {
                     System.out.println(cmd + ": not found");
                 }
             }
+
             // exit
-            else if (command.equals("exit")) {
+            else if (command.equals("exit 0")) {
                 break;
             }
-            // run
+
+            // external commands
             else {
                 String[] parts = command.split(" ");
                 String cmd = parts[0];
@@ -69,9 +72,17 @@ public class Main {
                 }
 
                 if (executable != null) {
-                    parts[0] = executable.getAbsolutePath();
+                    List<String> processCommand = new ArrayList<>();
 
-                    ProcessBuilder pb = new ProcessBuilder(parts);
+                    // executable path used to launch program
+                    processCommand.add(executable.getAbsolutePath());
+
+                    // original arguments (including program name)
+                    for (String part : parts) {
+                        processCommand.add(part);
+                    }
+
+                    ProcessBuilder pb = new ProcessBuilder(processCommand);
                     pb.inheritIO();
 
                     Process process = pb.start();
@@ -81,5 +92,7 @@ public class Main {
                 }
             }
         }
+
+        sc.close();
     }
 }
