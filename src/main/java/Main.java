@@ -32,7 +32,7 @@ public class Main {
             }
 
             else if (command.equals("cd")) {
-                String dir = input.substring(3);
+                String dir = words[1];
 
                 File file = new File(dir);
 
@@ -63,7 +63,7 @@ public class Main {
     // TYPE
     public static String type(String command) {
 
-        String[] builtins = {"exit", "echo", "type", "pwd", "cd"};
+        String[] builtins = { "exit", "echo", "type", "pwd", "cd" };
 
         for (String builtin : builtins) {
             if (builtin.equals(command)) {
