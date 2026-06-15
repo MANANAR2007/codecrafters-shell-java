@@ -1,24 +1,55 @@
+import java.io.File;
 import java.util.Scanner;
 
 public class Main {
     public static void main(String[] args) throws Exception {
-        while(true){
+
+        Scanner sc = new Scanner(System.in);
+
+        while (true) {
             System.out.print("$ ");
-            
-            Scanner sc = new Scanner(System.in);
             String command = sc.nextLine();
-            if(command.startsWith("echo")){
+
+            // echo
+            if (command.startsWith("echo")) {
                 System.out.println(command.substring(5));
-            }else if(command.startsWith("type")){
+            }
+            // type
+            else if (command.startsWith("type")) {
                 String cmd = command.substring(5);
-                if(cmd.equals("echo") || cmd.equals("type") || cmd.equals("exit")){
+
+                // builtin
+                if (cmd.equals("echo") || cmd.equals("type") || cmd.equals("exit")) {
                     System.out.println(cmd + " is a shell builtin");
-                }else{
+                }
+
+                // path
+                String pathEnv = System.getenv("PATH");
+                String[] paths = pathEnv.split(File.pathSeparator);
+
+                boolean found = false;
+
+                for (String path : paths) {
+                    File file = new File(path, cmd);
+
+                    if (file.exists() && file.isFile() && file.canExecute()) {
+                        System.out.println(cmd + " is " + file.getAbsolutePath());
+                        found = true;
+                        break;
+                    }
+                }
+
+                // not found
+                if (!found) {
                     System.out.println(cmd + ": not found");
                 }
-            }else if(command.equals("exit")){
+            }
+            // exit
+            else if (command.equals("exit")) {
                 break;
-            }else{
+            }
+            // not found
+            else {
                 System.out.println(command + ": command not found");
             }
         }
