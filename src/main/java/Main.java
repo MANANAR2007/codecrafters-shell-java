@@ -36,7 +36,9 @@ public class Main {
 
                 File target;
 
-                if (dir.startsWith("/")) {
+                if (dir.equals("~")) {
+                    target = new File(System.getenv("HOME"));
+                } else if (dir.startsWith("/")) {
                     target = new File(dir);
                 } else {
                     target = new File(currentDir, dir);
