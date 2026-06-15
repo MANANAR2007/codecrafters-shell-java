@@ -20,7 +20,7 @@ public class Main {
             }
 
             else if (command.equals("echo")) {
-                System.out.println(input.substring(5));
+                System.out.println(String.join(" ", java.util.Arrays.copyOfRange(words, 1, words.length)));
             }
 
             else if (command.equals("type")) {
