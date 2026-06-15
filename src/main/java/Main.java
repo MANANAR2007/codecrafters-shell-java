@@ -72,21 +72,15 @@ public class Main {
                 }
 
                 if (executable != null) {
-                    List<String> processCommand = new ArrayList<>();
 
-                    // executable path used to launch program
-                    processCommand.add(executable.getAbsolutePath());
+                    parts[0] = executable.getAbsolutePath();
 
-                    // original arguments (including program name)
-                    for (String part : parts) {
-                        processCommand.add(part);
-                    }
-
-                    ProcessBuilder pb = new ProcessBuilder(processCommand);
+                    ProcessBuilder pb = new ProcessBuilder(parts);
                     pb.inheritIO();
 
                     Process process = pb.start();
                     process.waitFor();
+
                 } else {
                     System.out.println(command + ": command not found");
                 }
