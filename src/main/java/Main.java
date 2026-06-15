@@ -9,11 +9,11 @@ public class Main {
             String command = sc.nextLine();
             if(command.startsWith("echo")){
                 System.out.println(command.substring(5));
-            }
-            if(command.equals("exit")){
+            }else if(command.equals("exit")){
                 break;
+            }else{
+                System.out.println(command + ": command not found");
             }
-            System.out.println(command + ": command not found");
         }
     }
 }
