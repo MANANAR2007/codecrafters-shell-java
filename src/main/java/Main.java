@@ -34,10 +34,18 @@ public class Main {
             else if (command.equals("cd")) {
                 String dir = words[1];
 
-                File file = new File(dir);
+                File target;
 
-                if (file.exists() && file.isDirectory()) {
-                    currentDir = file.getAbsolutePath();
+                if (dir.startsWith("/")) {
+                    target = new File(dir);
+                } else {
+                    target = new File(currentDir, dir);
+                }
+
+                target = target.getCanonicalFile();
+
+                if (target.exists() && target.isDirectory()) {
+                    currentDir = target.getAbsolutePath();
                 } else {
                     System.out.println("cd: " + dir + ": No such file or directory");
                 }
