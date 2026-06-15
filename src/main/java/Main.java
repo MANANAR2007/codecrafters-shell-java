@@ -6,6 +6,7 @@ public class Main {
     public static void main(String[] args) throws Exception {
 
         Scanner scanner = new Scanner(System.in);
+        String currentDir = System.getProperty("user.dir");
 
         while (true) {
             System.out.print("$ ");
@@ -30,8 +31,23 @@ public class Main {
                 System.out.println(System.getProperty("user.dir"));
             }
 
+            else if (command.equals("cd")) {
+                String dir = input.substring(3);
+
+                File file = new File(dir);
+
+                if (file.exists() && file.isDirectory()) {
+                    currentDir = file.getAbsolutePath();
+                } else {
+                    System.out.println("cd: " + dir + ": No such file or directory");
+                }
+            }
+
             else if (getExecutable(command) != null) {
-                Process process = Runtime.getRuntime().exec(words);
+                ProcessBuilder pb = new ProcessBuilder(words);
+                pb.directory(new File(currentDir));
+
+                Process process = pb.start();
                 process.getInputStream().transferTo(System.out);
                 process.waitFor();
             }
@@ -47,7 +63,7 @@ public class Main {
     // TYPE
     public static String type(String command) {
 
-        String[] builtins = {"exit", "echo", "type", "pwd"};
+        String[] builtins = {"exit", "echo", "type", "pwd", "cd"};
 
         for (String builtin : builtins) {
             if (builtin.equals(command)) {
