@@ -21,6 +21,7 @@ public class Main {
                 // builtin
                 if (cmd.equals("echo") || cmd.equals("type") || cmd.equals("exit")) {
                     System.out.println(cmd + " is a shell builtin");
+                    continue;
                 }
 
                 // path
