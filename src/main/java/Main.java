@@ -12,7 +12,7 @@ public class Main {
             System.out.print("$ ");
             String input = scanner.nextLine();
 
-            String[] words = input.split(" ");
+            String[] words = parse(input);
             String command = words[0];
 
             if (command.equals("exit")) {
@@ -108,5 +108,34 @@ public class Main {
         }
 
         return null;
+    }
+
+    // Parse
+    private static String[] parse(String input) {
+        java.util.List<String> args = new java.util.ArrayList<>();
+
+        StringBuilder current = new StringBuilder();
+        boolean inQuotes = false;
+
+        for (int i = 0; i < input.length(); i++) {
+            char c = input.charAt(i);
+
+            if (c == '\'') {
+                inQuotes = !inQuotes;
+            } else if (c == ' ' && !inQuotes) {
+                if (current.length() > 0) {
+                    args.add(current.toString());
+                    current.setLength(0);
+                }
+            } else {
+                current.append(c);
+            }
+        }
+
+        if (current.length() > 0) {
+            args.add(current.toString());
+        }
+
+        return args.toArray(new String[0]);
     }
 }
