@@ -28,7 +28,7 @@ public class Main {
             }
 
             else if (command.equals("pwd")) {
-                System.out.println(System.getProperty(currentDir));
+                System.out.println(currentDir);
             }
 
             else if (command.equals("cd")) {
