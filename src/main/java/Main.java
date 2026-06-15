@@ -1,58 +1,86 @@
 import java.io.File;
-import java.util.Arrays;
-import java.util.Objects;
 import java.util.Scanner;
 
 public class Main {
+
     public static void main(String[] args) throws Exception {
-        boolean exit = false;
+
         Scanner scanner = new Scanner(System.in);
-        while (!exit) {
+
+        while (true) {
             System.out.print("$ ");
             String input = scanner.nextLine();
 
             String[] words = input.split(" ");
             String command = words[0];
-            String[] rest = Arrays.copyOfRange(words, 1, words.length);
-            String result = String.join(" ", rest);
 
-            if (Objects.equals(command, "exit")) exit = true;
-            else if (Objects.equals(command, "echo")) System.out.println(result);
-            else if (Objects.equals(command, "type")) System.out.println(type(result));
-            else if (Objects.equals(command, "pwd")) System.out.println("user.dir");
+            if (command.equals("exit")) {
+                break;
+            }
+
+            else if (command.equals("echo")) {
+                System.out.println(input.substring(5));
+            }
+
+            else if (command.equals("type")) {
+                System.out.println(type(input.substring(5)));
+            }
+
+            else if (command.equals("pwd")) {
+                System.out.println(System.getProperty("user.dir"));
+            }
+
             else if (getExecutable(command) != null) {
-                Process process = Runtime.getRuntime().exec(input.split(" "));
+                Process process = Runtime.getRuntime().exec(words);
                 process.getInputStream().transferTo(System.out);
-            } else System.out.println(input + ": command not found");
+                process.waitFor();
+            }
+
+            else {
+                System.out.println(input + ": command not found");
+            }
         }
+
         scanner.close();
     }
 
+    // TYPE
     public static String type(String command) {
-        String[] commands = {"exit", "echo", "type"};
-        String path_commands = System.getenv("PATH");
-        String[] path_command = path_commands.split(":");
-        for (String text : commands) {
-            if (Objects.equals(text, command)) return command + " is a shell builtin";
+
+        String[] builtins = {"exit", "echo", "type", "pwd"};
+
+        for (String builtin : builtins) {
+            if (builtin.equals(command)) {
+                return command + " is a shell builtin";
+            }
         }
-        for (String path : path_command) {
+
+        String[] paths = System.getenv("PATH").split(File.pathSeparator);
+
+        for (String path : paths) {
             File file = new File(path, command);
+
             if (file.exists() && file.canExecute()) {
                 return command + " is " + file.getAbsolutePath();
             }
         }
+
         return command + ": not found";
     }
 
+    // PATH
     public static String getExecutable(String command) {
-        String path_commands = System.getenv("PATH");
-        String[] path_command = path_commands.split(":");
-        for (String path : path_command) {
+
+        String[] paths = System.getenv("PATH").split(File.pathSeparator);
+
+        for (String path : paths) {
             File file = new File(path, command);
+
             if (file.exists() && file.canExecute()) {
                 return file.getAbsolutePath();
             }
         }
+
         return null;
     }
 }
