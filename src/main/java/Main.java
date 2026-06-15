@@ -19,6 +19,7 @@ public class Main {
             if (Objects.equals(command, "exit")) exit = true;
             else if (Objects.equals(command, "echo")) System.out.println(result);
             else if (Objects.equals(command, "type")) System.out.println(type(result));
+            else if (Objects.equals(command, "pwd")) System.out.println("user.dir");
             else if (getExecutable(command) != null) {
                 Process process = Runtime.getRuntime().exec(input.split(" "));
                 process.getInputStream().transferTo(System.out);
