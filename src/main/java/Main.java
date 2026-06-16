@@ -1,4 +1,7 @@
 import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.Scanner;
 
 public class Main {
@@ -13,26 +16,67 @@ public class Main {
             String input = scanner.nextLine();
 
             String[] words = parse(input);
-            String command = words[0];
+
+            int redirectIndex = -1;
+
+            for (int i = 0; i < words.length; i++) {
+                if (words[i].equals(">") || words[i].equals("1>")) {
+                    redirectIndex = i;
+                    break;
+                }
+            }
+
+            String outputFile = null;
+            String[] cmdWords = words;
+
+            if (redirectIndex != -1) {
+                outputFile = words[redirectIndex + 1];
+                cmdWords = Arrays.copyOfRange(words, 0, redirectIndex);
+            }
+
+            String command = cmdWords[0];
 
             if (command.equals("exit")) {
                 break;
             }
 
             else if (command.equals("echo")) {
-                System.out.println(String.join(" ", java.util.Arrays.copyOfRange(words, 1, words.length)));
+                String output = String.join(" ",
+                        Arrays.copyOfRange(cmdWords, 1, cmdWords.length));
+
+                if (outputFile != null) {
+                    Files.writeString(
+                            Path.of(outputFile),
+                            output + System.lineSeparator());
+                } else {
+                    System.out.println(output);
+                }
             }
 
             else if (command.equals("type")) {
-                System.out.println(type(input.substring(5)));
+                String output = type(cmdWords[1]);
+
+                if (outputFile != null) {
+                    Files.writeString(
+                            Path.of(outputFile),
+                            output + System.lineSeparator());
+                } else {
+                    System.out.println(output);
+                }
             }
 
             else if (command.equals("pwd")) {
-                System.out.println(currentDir);
+                if (outputFile != null) {
+                    Files.writeString(
+                            Path.of(outputFile),
+                            currentDir + System.lineSeparator());
+                } else {
+                    System.out.println(currentDir);
+                }
             }
 
             else if (command.equals("cd")) {
-                String dir = words[1];
+                String dir = cmdWords[1];
 
                 File target;
 
@@ -54,11 +98,21 @@ public class Main {
             }
 
             else if (getExecutable(command) != null) {
-                ProcessBuilder pb = new ProcessBuilder(words);
+                ProcessBuilder pb = new ProcessBuilder(cmdWords);
                 pb.directory(new File(currentDir));
 
+                if (outputFile != null) {
+                    pb.redirectOutput(new File(outputFile));
+                }
+
+                pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+
                 Process process = pb.start();
-                process.getInputStream().transferTo(System.out);
+
+                if (outputFile == null) {
+                    process.getInputStream().transferTo(System.out);
+                }
+
                 process.waitFor();
             }
 
