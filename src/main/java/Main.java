@@ -524,39 +524,6 @@ public class Main {
         }
     }
 
-    // Builtin handling
-    byte[] leftOutput;
-
-    if(leftBuiltin)
-    {
-        leftOutput = executeBuiltin(left).getBytes();
-    }else
-    {
-        Process leftProcess = new ProcessBuilder(left)
-                .directory(new File(currentDir))
-                .start();
-
-        leftOutput = leftProcess.getInputStream().readAllBytes();
-        leftProcess.waitFor();
-    }
-
-    if(rightBuiltin)
-    {
-        System.out.print(executeBuiltin(right));
-    }else
-    {
-        Process rightProcess = new ProcessBuilder(right)
-                .directory(new File(currentDir))
-                .start();
-
-        rightProcess.getOutputStream().write(leftOutput);
-        rightProcess.getOutputStream().close();
-
-        rightProcess.getInputStream().transferTo(System.out);
-        rightProcess.waitFor();
-    }
-    }
-
     private static String[] parse(String input) {
         List<String> args = new ArrayList<>();
 
