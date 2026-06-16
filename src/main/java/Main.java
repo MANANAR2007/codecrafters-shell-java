@@ -30,6 +30,8 @@ public class Main {
         int nextJobId = 1;
 
         while (true) {
+            reapJobs(jobs);
+
             System.out.print("$ ");
             String input = scanner.nextLine();
 
@@ -162,50 +164,31 @@ public class Main {
             else if (command.equals("jobs")) {
                 prepareStderrFile(stderrFile, appendStderr);
 
-                List<Job> aliveJobs = new ArrayList<>();
-                List<Job> doneJobs = new ArrayList<>();
+                reapJobs(jobs);
 
-                for (Job job : jobs) {
-                    if (job.process.isAlive()) {
-                        aliveJobs.add(job);
-                    } else {
-                        doneJobs.add(job);
-                    }
-                }
-
-                int currentIndex = jobs.size() - 1;
-                int previousIndex = jobs.size() - 2;
+                boolean firstLine = true;
 
                 for (int i = 0; i < jobs.size(); i++) {
                     Job job = jobs.get(i);
 
                     char marker = ' ';
-                    if (i == currentIndex) {
+                    if (i == jobs.size() - 1) {
                         marker = '+';
-                    } else if (i == previousIndex) {
+                    } else if (i == jobs.size() - 2) {
                         marker = '-';
                     }
 
-                    String line;
-
-                    if (job.process.isAlive()) {
-                        line = "[" + job.jobId + "]" + marker + "  " +
-                                String.format("%-24s", "Running") +
-                                job.command;
-                    } else {
-                        line = "[" + job.jobId + "]" + marker + "  " +
-                                String.format("%-24s", "Done") +
-                                job.command.replaceFirst("\\s*&$", "");
-                    }
+                    String line = "[" + job.jobId + "]" + marker + "  " +
+                            String.format("%-24s", "Running") +
+                            job.command;
 
                     if (stdoutFile != null) {
-                        writeStdout(stdoutFile, line + System.lineSeparator(), true);
+                        writeStdout(stdoutFile, line + System.lineSeparator(), firstLine ? appendStdout : true);
+                        firstLine = false;
                     } else {
                         System.out.println(line);
                     }
                 }
-
-                jobs.removeIf(job -> !job.process.isAlive());
             }
 
             else if (getExecutable(command) != null) {
@@ -235,9 +218,12 @@ public class Main {
 
                     Process process = pb.start();
 
-                    jobs.add(new Job(nextJobId, process.pid(),
+                    jobs.add(new Job(
+                            nextJobId,
+                            process.pid(),
                             backgroundCommand != null ? backgroundCommand : String.join(" ", cmdWords),
-                            process));
+                            process
+                    ));
 
                     System.out.println("[" + nextJobId + "] " + process.pid());
                     nextJobId++;
@@ -276,6 +262,39 @@ public class Main {
         }
 
         scanner.close();
+    }
+
+    private static void reapJobs(List<Job> jobs) {
+        if (jobs.isEmpty()) {
+            return;
+        }
+
+        List<Integer> completedIndices = new ArrayList<>();
+
+        for (int i = 0; i < jobs.size(); i++) {
+            if (!jobs.get(i).process.isAlive()) {
+                completedIndices.add(i);
+            }
+        }
+
+        for (int idx : completedIndices) {
+            Job job = jobs.get(idx);
+
+            char marker = ' ';
+            if (idx == jobs.size() - 1) {
+                marker = '+';
+            } else if (idx == jobs.size() - 2) {
+                marker = '-';
+            }
+
+            String line = "[" + job.jobId + "]" + marker + "  " +
+                    String.format("%-24s", "Done") +
+                    job.command.replaceFirst("\\s*&$", "");
+
+            System.out.println(line);
+        }
+
+        jobs.removeIf(job -> !job.process.isAlive());
     }
 
     public static String type(String command) {
@@ -324,7 +343,8 @@ public class Main {
                     Path.of(file),
                     "",
                     java.nio.file.StandardOpenOption.CREATE,
-                    java.nio.file.StandardOpenOption.APPEND);
+                    java.nio.file.StandardOpenOption.APPEND
+            );
         } else {
             Files.writeString(Path.of(file), "");
         }
@@ -336,7 +356,8 @@ public class Main {
                     Path.of(file),
                     content,
                     java.nio.file.StandardOpenOption.CREATE,
-                    java.nio.file.StandardOpenOption.APPEND);
+                    java.nio.file.StandardOpenOption.APPEND
+            );
         } else {
             Files.writeString(Path.of(file), content);
         }
@@ -353,7 +374,8 @@ public class Main {
                     Path.of(file),
                     content,
                     java.nio.file.StandardOpenOption.CREATE,
-                    java.nio.file.StandardOpenOption.APPEND);
+                    java.nio.file.StandardOpenOption.APPEND
+            );
         } else {
             Files.writeString(Path.of(file), content);
         }
