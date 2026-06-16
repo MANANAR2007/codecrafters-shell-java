@@ -20,17 +20,25 @@ public class Main {
             int redirectIndex = -1;
 
             for (int i = 0; i < words.length; i++) {
-                if (words[i].equals(">") || words[i].equals("1>")) {
+                if (words[i].equals(">") ||
+                        words[i].equals("1>") ||
+                        words[i].equals("2>")) {
                     redirectIndex = i;
                     break;
                 }
             }
 
-            String outputFile = null;
+            String stdoutFile = null;
+            String stderrFile = null;
             String[] cmdWords = words;
 
             if (redirectIndex != -1) {
-                outputFile = words[redirectIndex + 1];
+                if (words[redirectIndex].equals("2>")) {
+                    stderrFile = words[redirectIndex + 1];
+                } else {
+                    stdoutFile = words[redirectIndex + 1];
+                }
+
                 cmdWords = Arrays.copyOfRange(words, 0, redirectIndex);
             }
 
@@ -44,9 +52,9 @@ public class Main {
                 String output = String.join(" ",
                         Arrays.copyOfRange(cmdWords, 1, cmdWords.length));
 
-                if (outputFile != null) {
+                if (stdoutFile != null) {
                     Files.writeString(
-                            Path.of(outputFile),
+                            Path.of(stdoutFile),
                             output + System.lineSeparator());
                 } else {
                     System.out.println(output);
@@ -56,9 +64,9 @@ public class Main {
             else if (command.equals("type")) {
                 String output = type(cmdWords[1]);
 
-                if (outputFile != null) {
+                if (stdoutFile != null) {
                     Files.writeString(
-                            Path.of(outputFile),
+                            Path.of(stdoutFile),
                             output + System.lineSeparator());
                 } else {
                     System.out.println(output);
@@ -66,9 +74,9 @@ public class Main {
             }
 
             else if (command.equals("pwd")) {
-                if (outputFile != null) {
+                if (stdoutFile != null) {
                     Files.writeString(
-                            Path.of(outputFile),
+                            Path.of(stdoutFile),
                             currentDir + System.lineSeparator());
                 } else {
                     System.out.println(currentDir);
@@ -101,15 +109,19 @@ public class Main {
                 ProcessBuilder pb = new ProcessBuilder(cmdWords);
                 pb.directory(new File(currentDir));
 
-                if (outputFile != null) {
-                    pb.redirectOutput(new File(outputFile));
+                if (stdoutFile != null) {
+                    pb.redirectOutput(new File(stdoutFile));
                 }
 
-                pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+                if (stderrFile != null) {
+                    pb.redirectError(new File(stderrFile));
+                } else {
+                    pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+                }
 
                 Process process = pb.start();
 
-                if (outputFile == null) {
+                if (stdoutFile == null) {
                     process.getInputStream().transferTo(System.out);
                 }
 
