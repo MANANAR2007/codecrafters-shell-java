@@ -135,6 +135,10 @@ public class Main {
                 }
             }
 
+            else if (command.equals("jobs")) {
+                // do nothing
+            }
+
             else if (getExecutable(command) != null) {
                 ProcessBuilder pb = new ProcessBuilder(cmdWords);
                 pb.directory(new File(currentDir));
@@ -176,7 +180,7 @@ public class Main {
     }
 
     public static String type(String command) {
-        String[] builtins = { "exit", "echo", "type", "pwd", "cd" };
+        String[] builtins = { "exit", "echo", "type", "pwd", "cd", "jobs" };
 
         for (String builtin : builtins) {
             if (builtin.equals(command)) {
