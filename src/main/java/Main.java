@@ -180,13 +180,10 @@ public class Main {
                     char marker = ' ';
                     if (i == sortedJobs.size() - 1) {
                         marker = '+';
-                    } else if (sortedJobs.size() >= 2 && i == sortedJobs.size() - 2) {
-                        int currentJobId = sortedJobs.get(sortedJobs.size() - 1).jobId;
-                        int previousJobId = sortedJobs.get(sortedJobs.size() - 2).jobId;
-
-                        if (previousJobId == currentJobId - 1) {
-                            marker = '-';
-                        }
+                    } else if (sortedJobs.size() >= 2 &&
+                            i == sortedJobs.size() - 2 &&
+                            sortedJobs.get(i + 1).jobId == sortedJobs.get(i).jobId + 1) {
+                        marker = '-';
                     }
 
                     String line = "[" + job.jobId + "]" + marker + "  " +
@@ -233,8 +230,7 @@ public class Main {
                             jobId,
                             process.pid(),
                             backgroundCommand != null ? backgroundCommand : String.join(" ", cmdWords),
-                            process
-                    ));
+                            process));
 
                     System.out.println("[" + jobId + "] " + process.pid());
                 } else {
@@ -275,57 +271,37 @@ public class Main {
     }
 
     private static void reapJobs(List<Job> jobs, boolean printDone) {
-        if (jobs.isEmpty()) {
-            return;
-        }
-
         List<Job> completed = new ArrayList<>();
-        List<Job> aliveSnapshot = new ArrayList<>();
 
         for (Job job : jobs) {
-            if (job.process.isAlive()) {
-                aliveSnapshot.add(job);
-            } else {
+            if (!job.process.isAlive()) {
                 completed.add(job);
             }
         }
 
-        if (printDone && !completed.isEmpty()) {
-            List<Job> completedSorted = new ArrayList<>(completed);
-            completedSorted.sort(Comparator.comparingInt(j -> j.jobId));
-
-            for (Job job : completedSorted) {
-                char marker = markerForJob(job, aliveSnapshot);
+        if (printDone) {
+            for (Job job : completed) {
+                char marker = getMarker(job, jobs);
 
                 System.out.println(
                         "[" + job.jobId + "]" + marker + "  " +
                                 String.format("%-24s", "Done") +
-                                stripTrailingAmpersand(job.command)
-                );
+                                job.command.replaceFirst("\\s*&$", ""));
             }
         }
 
         jobs.removeAll(completed);
     }
 
-    private static char markerForJob(Job job, List<Job> aliveJobs) {
-        if (aliveJobs.isEmpty()) {
+    private static char getMarker(Job job, List<Job> jobs) {
+        int index = jobs.indexOf(job);
+
+        if (index == jobs.size() - 1) {
             return '+';
         }
 
-        List<Job> sorted = new ArrayList<>(aliveJobs);
-        sorted.sort(Comparator.comparingInt(j -> j.jobId));
-
-        Job current = sorted.get(sorted.size() - 1);
-        if (job.jobId == current.jobId) {
-            return '+';
-        }
-
-        if (sorted.size() >= 2) {
-            Job previous = sorted.get(sorted.size() - 2);
-            if (job.jobId == previous.jobId && previous.jobId == current.jobId - 1) {
-                return '-';
-            }
+        if (index == jobs.size() - 2) {
+            return '-';
         }
 
         return ' ';
@@ -402,8 +378,7 @@ public class Main {
                     Path.of(file),
                     "",
                     java.nio.file.StandardOpenOption.CREATE,
-                    java.nio.file.StandardOpenOption.APPEND
-            );
+                    java.nio.file.StandardOpenOption.APPEND);
         } else {
             Files.writeString(Path.of(file), "");
         }
@@ -415,8 +390,7 @@ public class Main {
                     Path.of(file),
                     content,
                     java.nio.file.StandardOpenOption.CREATE,
-                    java.nio.file.StandardOpenOption.APPEND
-            );
+                    java.nio.file.StandardOpenOption.APPEND);
         } else {
             Files.writeString(Path.of(file), content);
         }
@@ -433,8 +407,7 @@ public class Main {
                     Path.of(file),
                     content,
                     java.nio.file.StandardOpenOption.CREATE,
-                    java.nio.file.StandardOpenOption.APPEND
-            );
+                    java.nio.file.StandardOpenOption.APPEND);
         } else {
             Files.writeString(Path.of(file), content);
         }
