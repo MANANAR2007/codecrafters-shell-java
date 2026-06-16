@@ -461,58 +461,100 @@ public class Main {
     }
 
     private static void executePipeline(String input, String currentDir) throws Exception {
-        String[] parts = input.split("\\|", 2);
+        String[] parts = input.split("\\|");
 
-        String[] left = parse(parts[0].trim());
-        String[] right = parse(parts[1].trim());
+        List<ProcessBuilder> builders = new ArrayList<>();
 
-        boolean leftBuiltin = isBuiltin(left[0]);
-        boolean rightBuiltin = isBuiltin(right[0]);
+        boolean hasBuiltin = false;
 
-        // Fast path: both external commands
-        if (!leftBuiltin && !rightBuiltin) {
-            ProcessBuilder p1 = new ProcessBuilder(left);
-            p1.directory(new File(currentDir));
+        for (String part : parts) {
+            String[] cmd = parse(part.trim());
 
-            ProcessBuilder p2 = new ProcessBuilder(right);
-            p2.directory(new File(currentDir));
+            if (isBuiltin(cmd[0])) {
+                hasBuiltin = true;
+                break;
+            }
 
-            p2.redirectOutput(ProcessBuilder.Redirect.INHERIT);
-            p2.redirectError(ProcessBuilder.Redirect.INHERIT);
+            ProcessBuilder pb = new ProcessBuilder(cmd);
+            pb.directory(new File(currentDir));
 
-            List<Process> processes = ProcessBuilder.startPipeline(List.of(p1, p2));
+            builders.add(pb);
+        }
+
+        // Fast path: all external commands
+        if (!hasBuiltin) {
+            ProcessBuilder last = builders.get(builders.size() - 1);
+
+            last.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+            last.redirectError(ProcessBuilder.Redirect.INHERIT);
+
+            List<Process> processes = ProcessBuilder.startPipeline(builders);
 
             processes.get(processes.size() - 1).waitFor();
             return;
         }
 
-        // Builtin handling
-        byte[] leftOutput;
+        // Fallback path for builtins
+        byte[] data = null;
 
-        if (leftBuiltin) {
-            leftOutput = executeBuiltin(left).getBytes();
-        } else {
-            Process leftProcess = new ProcessBuilder(left)
+        for (String part : parts) {
+            String[] cmd = parse(part.trim());
+
+            if (isBuiltin(cmd[0])) {
+                data = executeBuiltin(cmd).getBytes();
+                continue;
+            }
+
+            Process process = new ProcessBuilder(cmd)
                     .directory(new File(currentDir))
                     .start();
 
-            leftOutput = leftProcess.getInputStream().readAllBytes();
-            leftProcess.waitFor();
+            if (data != null) {
+                process.getOutputStream().write(data);
+                process.getOutputStream().close();
+            }
+
+            data = process.getInputStream().readAllBytes();
+
+            process.waitFor();
         }
 
-        if (rightBuiltin) {
-            System.out.print(executeBuiltin(right));
-        } else {
-            Process rightProcess = new ProcessBuilder(right)
-                    .directory(new File(currentDir))
-                    .start();
-
-            rightProcess.getOutputStream().write(leftOutput);
-            rightProcess.getOutputStream().close();
-
-            rightProcess.getInputStream().transferTo(System.out);
-            rightProcess.waitFor();
+        if (data != null) {
+            System.out.print(new String(data));
         }
+    }
+
+    // Builtin handling
+    byte[] leftOutput;
+
+    if(leftBuiltin)
+    {
+        leftOutput = executeBuiltin(left).getBytes();
+    }else
+    {
+        Process leftProcess = new ProcessBuilder(left)
+                .directory(new File(currentDir))
+                .start();
+
+        leftOutput = leftProcess.getInputStream().readAllBytes();
+        leftProcess.waitFor();
+    }
+
+    if(rightBuiltin)
+    {
+        System.out.print(executeBuiltin(right));
+    }else
+    {
+        Process rightProcess = new ProcessBuilder(right)
+                .directory(new File(currentDir))
+                .start();
+
+        rightProcess.getOutputStream().write(leftOutput);
+        rightProcess.getOutputStream().close();
+
+        rightProcess.getInputStream().transferTo(System.out);
+        rightProcess.waitFor();
+    }
     }
 
     private static String[] parse(String input) {
