@@ -3,6 +3,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Scanner;
 
@@ -169,16 +171,22 @@ public class Main {
 
                 reapJobs(jobs, false);
 
-                boolean firstLine = true;
+                List<Job> sortedJobs = new ArrayList<>(jobs);
+                sortedJobs.sort(Comparator.comparingInt(j -> j.jobId));
 
-                for (int i = 0; i < jobs.size(); i++) {
-                    Job job = jobs.get(i);
+                for (int i = 0; i < sortedJobs.size(); i++) {
+                    Job job = sortedJobs.get(i);
 
                     char marker = ' ';
-                    if (i == jobs.size() - 1) {
+                    if (i == sortedJobs.size() - 1) {
                         marker = '+';
-                    } else if (i == jobs.size() - 2) {
-                        marker = '-';
+                    } else if (sortedJobs.size() >= 2 && i == sortedJobs.size() - 2) {
+                        int currentJobId = sortedJobs.get(sortedJobs.size() - 1).jobId;
+                        int previousJobId = sortedJobs.get(sortedJobs.size() - 2).jobId;
+
+                        if (previousJobId == currentJobId - 1) {
+                            marker = '-';
+                        }
                     }
 
                     String line = "[" + job.jobId + "]" + marker + "  " +
@@ -186,8 +194,7 @@ public class Main {
                             job.command;
 
                     if (stdoutFile != null) {
-                        writeStdout(stdoutFile, line + System.lineSeparator(), firstLine ? appendStdout : true);
-                        firstLine = false;
+                        writeStdout(stdoutFile, line + System.lineSeparator(), true);
                     } else {
                         System.out.println(line);
                     }
@@ -273,32 +280,55 @@ public class Main {
         }
 
         List<Job> completed = new ArrayList<>();
-        int size = jobs.size();
+        List<Job> aliveSnapshot = new ArrayList<>();
 
-        for (int i = 0; i < size; i++) {
-            Job job = jobs.get(i);
-
-            if (!job.process.isAlive()) {
-                if (printDone) {
-                    char marker = ' ';
-                    if (i == size - 1) {
-                        marker = '+';
-                    } else if (i == size - 2) {
-                        marker = '-';
-                    }
-
-                    System.out.println(
-                            "[" + job.jobId + "]" + marker + "  " +
-                                    String.format("%-24s", "Done") +
-                                    stripTrailingAmpersand(job.command)
-                    );
-                }
-
+        for (Job job : jobs) {
+            if (job.process.isAlive()) {
+                aliveSnapshot.add(job);
+            } else {
                 completed.add(job);
             }
         }
 
+        if (printDone && !completed.isEmpty()) {
+            List<Job> completedSorted = new ArrayList<>(completed);
+            completedSorted.sort(Comparator.comparingInt(j -> j.jobId));
+
+            for (Job job : completedSorted) {
+                char marker = markerForJob(job, aliveSnapshot);
+
+                System.out.println(
+                        "[" + job.jobId + "]" + marker + "  " +
+                                String.format("%-24s", "Done") +
+                                stripTrailingAmpersand(job.command)
+                );
+            }
+        }
+
         jobs.removeAll(completed);
+    }
+
+    private static char markerForJob(Job job, List<Job> aliveJobs) {
+        if (aliveJobs.isEmpty()) {
+            return '+';
+        }
+
+        List<Job> sorted = new ArrayList<>(aliveJobs);
+        sorted.sort(Comparator.comparingInt(j -> j.jobId));
+
+        Job current = sorted.get(sorted.size() - 1);
+        if (job.jobId == current.jobId) {
+            return '+';
+        }
+
+        if (sorted.size() >= 2) {
+            Job previous = sorted.get(sorted.size() - 2);
+            if (job.jobId == previous.jobId && previous.jobId == current.jobId - 1) {
+                return '-';
+            }
+        }
+
+        return ' ';
     }
 
     private static String stripTrailingAmpersand(String command) {
