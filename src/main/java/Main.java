@@ -40,6 +40,11 @@ public class Main {
 
             String input = scanner.nextLine();
 
+            if (input.contains("|")) {
+                executePipeline(input, currentDir);
+                continue;
+            }
+
             String[] words = parse(input);
             if (words.length == 0) {
                 continue;
@@ -423,6 +428,27 @@ public class Main {
         } else {
             Files.writeString(Path.of(file), content);
         }
+    }
+
+    private static void executePipeline(String input, String currentDir) throws Exception {
+        String[] parts = input.split("\\|", 2);
+
+        String[] leftCmd = parse(parts[0].trim());
+        String[] rightCmd = parse(parts[1].trim());
+
+        ProcessBuilder left = new ProcessBuilder(leftCmd);
+        left.directory(new File(currentDir));
+
+        ProcessBuilder right = new ProcessBuilder(rightCmd);
+        right.directory(new File(currentDir));
+
+        right.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+        right.redirectError(ProcessBuilder.Redirect.INHERIT);
+
+        List<Process> processes = ProcessBuilder.startPipeline(
+                List.of(left, right));
+
+        processes.get(processes.size() - 1).waitFor();
     }
 
     private static String[] parse(String input) {
