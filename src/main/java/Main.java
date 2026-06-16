@@ -169,10 +169,10 @@ public class Main {
             else if (command.equals("jobs")) {
                 prepareStderrFile(stderrFile, appendStderr);
 
-                reapJobs(jobs, false);
-
                 List<Job> sortedJobs = new ArrayList<>(jobs);
                 sortedJobs.sort(Comparator.comparingInt(j -> j.jobId));
+
+                List<Job> completed = new ArrayList<>();
 
                 for (int i = 0; i < sortedJobs.size(); i++) {
                     Job job = sortedJobs.get(i);
@@ -180,15 +180,25 @@ public class Main {
                     char marker = ' ';
                     if (i == sortedJobs.size() - 1) {
                         marker = '+';
-                    } else if (sortedJobs.size() >= 2 &&
-                            i == sortedJobs.size() - 2 &&
-                            sortedJobs.get(i + 1).jobId == sortedJobs.get(i).jobId + 1) {
+                    } else if (i == sortedJobs.size() - 2) {
                         marker = '-';
                     }
 
+                    String status;
+                    String commandText;
+
+                    if (job.process.isAlive()) {
+                        status = "Running";
+                        commandText = job.command;
+                    } else {
+                        status = "Done";
+                        commandText = job.command.replaceFirst("\\s*&$", "");
+                        completed.add(job);
+                    }
+
                     String line = "[" + job.jobId + "]" + marker + "  " +
-                            String.format("%-24s", "Running") +
-                            job.command;
+                            String.format("%-24s", status) +
+                            commandText;
 
                     if (stdoutFile != null) {
                         writeStdout(stdoutFile, line + System.lineSeparator(), true);
@@ -196,6 +206,8 @@ public class Main {
                         System.out.println(line);
                     }
                 }
+
+                jobs.removeAll(completed);
             }
 
             else if (getExecutable(command) != null) {
