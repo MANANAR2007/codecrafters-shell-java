@@ -125,18 +125,58 @@ public class Main {
             if (escaped) {
                 current.append(c);
                 escaped = false;
-            } else if (c == '\\' && !inSingleQuotes && !inDoubleQuotes) {
+            }
+
+            else if (inSingleQuotes) {
+                if (c == '\'') {
+                    inSingleQuotes = false;
+                } else {
+                    current.append(c);
+                }
+            }
+
+            else if (inDoubleQuotes) {
+
+                if (c == '\\' && i + 1 < input.length()) {
+                    char next = input.charAt(i + 1);
+
+                    if (next == '"' || next == '\\') {
+                        current.append(next);
+                        i++;
+                    } else {
+                        current.append('\\');
+                    }
+                }
+
+                else if (c == '"') {
+                    inDoubleQuotes = false;
+                }
+
+                else {
+                    current.append(c);
+                }
+            }
+
+            else if (c == '\\') {
                 escaped = true;
-            } else if (c == '\'' && !inDoubleQuotes) {
-                inSingleQuotes = !inSingleQuotes;
-            } else if (c == '"' && !inSingleQuotes) {
-                inDoubleQuotes = !inDoubleQuotes;
-            } else if (c == ' ' && !inSingleQuotes && !inDoubleQuotes) {
+            }
+
+            else if (c == '\'') {
+                inSingleQuotes = true;
+            }
+
+            else if (c == '"') {
+                inDoubleQuotes = true;
+            }
+
+            else if (c == ' ') {
                 if (current.length() > 0) {
                     args.add(current.toString());
                     current.setLength(0);
                 }
-            } else {
+            }
+
+            else {
                 current.append(c);
             }
         }
