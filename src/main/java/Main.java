@@ -27,12 +27,15 @@ public class Main {
         String currentDir = System.getProperty("user.dir");
 
         List<Job> jobs = new ArrayList<>();
-        int nextJobId = 1;
 
         while (true) {
-            reapJobs(jobs);
+            reapJobs(jobs, true);
 
             System.out.print("$ ");
+            if (!scanner.hasNextLine()) {
+                break;
+            }
+
             String input = scanner.nextLine();
 
             String[] words = parse(input);
@@ -164,7 +167,7 @@ public class Main {
             else if (command.equals("jobs")) {
                 prepareStderrFile(stderrFile, appendStderr);
 
-                reapJobs(jobs);
+                reapJobs(jobs, false);
 
                 boolean firstLine = true;
 
@@ -217,16 +220,16 @@ public class Main {
                     }
 
                     Process process = pb.start();
+                    int jobId = nextJobId(jobs);
 
                     jobs.add(new Job(
-                            nextJobId,
+                            jobId,
                             process.pid(),
                             backgroundCommand != null ? backgroundCommand : String.join(" ", cmdWords),
                             process
                     ));
 
-                    System.out.println("[" + nextJobId + "] " + process.pid());
-                    nextJobId++;
+                    System.out.println("[" + jobId + "] " + process.pid());
                 } else {
                     if (stdoutFile != null) {
                         if (appendStdout) {
@@ -264,37 +267,63 @@ public class Main {
         scanner.close();
     }
 
-    private static void reapJobs(List<Job> jobs) {
+    private static void reapJobs(List<Job> jobs, boolean printDone) {
         if (jobs.isEmpty()) {
             return;
         }
 
-        List<Integer> completedIndices = new ArrayList<>();
+        List<Job> completed = new ArrayList<>();
+        int size = jobs.size();
 
-        for (int i = 0; i < jobs.size(); i++) {
-            if (!jobs.get(i).process.isAlive()) {
-                completedIndices.add(i);
+        for (int i = 0; i < size; i++) {
+            Job job = jobs.get(i);
+
+            if (!job.process.isAlive()) {
+                if (printDone) {
+                    char marker = ' ';
+                    if (i == size - 1) {
+                        marker = '+';
+                    } else if (i == size - 2) {
+                        marker = '-';
+                    }
+
+                    System.out.println(
+                            "[" + job.jobId + "]" + marker + "  " +
+                                    String.format("%-24s", "Done") +
+                                    stripTrailingAmpersand(job.command)
+                    );
+                }
+
+                completed.add(job);
             }
         }
 
-        for (int idx : completedIndices) {
-            Job job = jobs.get(idx);
+        jobs.removeAll(completed);
+    }
 
-            char marker = ' ';
-            if (idx == jobs.size() - 1) {
-                marker = '+';
-            } else if (idx == jobs.size() - 2) {
-                marker = '-';
+    private static String stripTrailingAmpersand(String command) {
+        return command.replaceFirst("\\s*&$", "");
+    }
+
+    private static int nextJobId(List<Job> jobs) {
+        int id = 1;
+
+        while (true) {
+            boolean used = false;
+
+            for (Job job : jobs) {
+                if (job.jobId == id) {
+                    used = true;
+                    break;
+                }
             }
 
-            String line = "[" + job.jobId + "]" + marker + "  " +
-                    String.format("%-24s", "Done") +
-                    job.command.replaceFirst("\\s*&$", "");
+            if (!used) {
+                return id;
+            }
 
-            System.out.println(line);
+            id++;
         }
-
-        jobs.removeIf(job -> !job.process.isAlive());
     }
 
     public static String type(String command) {
