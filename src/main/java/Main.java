@@ -23,7 +23,11 @@ public class Main {
             int redirectIndex = -1;
 
             for (int i = 0; i < words.length; i++) {
-                if (words[i].equals(">") || words[i].equals("1>") || words[i].equals("2>")) {
+                if (words[i].equals(">") ||
+                        words[i].equals("1>") ||
+                        words[i].equals("2>") ||
+                        words[i].equals(">>") ||
+                        words[i].equals("1>>")) {
                     redirectIndex = i;
                     break;
                 }
@@ -31,14 +35,20 @@ public class Main {
 
             String stdoutFile = null;
             String stderrFile = null;
+            boolean appendStdout = false;
             String[] cmdWords = words;
 
             if (redirectIndex != -1) {
                 if (redirectIndex + 1 < words.length) {
-                    if (words[redirectIndex].equals("2>")) {
+                    String op = words[redirectIndex];
+
+                    if (op.equals("2>")) {
                         stderrFile = words[redirectIndex + 1];
                     } else {
                         stdoutFile = words[redirectIndex + 1];
+                        if (op.equals(">>") || op.equals("1>>")) {
+                            appendStdout = true;
+                        }
                     }
                 }
 
@@ -56,50 +66,41 @@ public class Main {
             }
 
             else if (command.equals("echo")) {
-                if (stderrFile != null) {
-                    Files.writeString(Path.of(stderrFile), "");
-                }
+                createEmptyFile(stderrFile);
 
-                String output = String.join(" ", Arrays.copyOfRange(cmdWords, 1, cmdWords.length));
+                String output = String.join(" ",
+                        Arrays.copyOfRange(cmdWords, 1, cmdWords.length));
 
                 if (stdoutFile != null) {
-                    Files.writeString(Path.of(stdoutFile), output + System.lineSeparator());
+                    writeStdout(stdoutFile, output + System.lineSeparator(), appendStdout);
                 } else {
                     System.out.println(output);
                 }
             }
 
             else if (command.equals("type")) {
-                if (stderrFile != null) {
-                    Files.writeString(Path.of(stderrFile), "");
-                }
+                createEmptyFile(stderrFile);
 
                 String output = type(cmdWords[1]);
 
                 if (stdoutFile != null) {
-                    Files.writeString(Path.of(stdoutFile), output + System.lineSeparator());
+                    writeStdout(stdoutFile, output + System.lineSeparator(), appendStdout);
                 } else {
                     System.out.println(output);
                 }
             }
 
             else if (command.equals("pwd")) {
-                if (stderrFile != null) {
-                    Files.writeString(Path.of(stderrFile), "");
-                }
+                createEmptyFile(stderrFile);
 
                 if (stdoutFile != null) {
-                    Files.writeString(Path.of(stdoutFile), currentDir + System.lineSeparator());
+                    writeStdout(stdoutFile, currentDir + System.lineSeparator(), appendStdout);
                 } else {
                     System.out.println(currentDir);
                 }
             }
 
             else if (command.equals("cd")) {
-                if (stderrFile != null) {
-                    Files.writeString(Path.of(stderrFile), "");
-                }
-
                 String dir = cmdWords[1];
 
                 File target;
@@ -128,11 +129,18 @@ public class Main {
             }
 
             else if (getExecutable(command) != null) {
+                String executable = getExecutable(command);
+                cmdWords[0] = executable;
+
                 ProcessBuilder pb = new ProcessBuilder(cmdWords);
                 pb.directory(new File(currentDir));
 
                 if (stdoutFile != null) {
-                    pb.redirectOutput(new File(stdoutFile));
+                    if (appendStdout) {
+                        pb.redirectOutput(ProcessBuilder.Redirect.appendTo(new File(stdoutFile)));
+                    } else {
+                        pb.redirectOutput(new File(stdoutFile));
+                    }
                 }
 
                 if (stderrFile != null) {
@@ -192,6 +200,25 @@ public class Main {
         }
 
         return null;
+    }
+
+    private static void createEmptyFile(String file) throws Exception {
+        if (file != null) {
+            Files.writeString(Path.of(file), "");
+        }
+    }
+
+    private static void writeStdout(String file, String content, boolean append) throws Exception {
+        if (append) {
+            Files.writeString(
+                    Path.of(file),
+                    content,
+                    java.nio.file.StandardOpenOption.CREATE,
+                    java.nio.file.StandardOpenOption.APPEND
+            );
+        } else {
+            Files.writeString(Path.of(file), content);
+        }
     }
 
     private static String[] parse(String input) {
