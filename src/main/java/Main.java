@@ -385,6 +385,36 @@ public class Main {
         return null;
     }
 
+    private static boolean isBuiltin(String cmd) {
+        return cmd.equals("echo")
+                || cmd.equals("type")
+                || cmd.equals("pwd")
+                || cmd.equals("cd")
+                || cmd.equals("jobs")
+                || cmd.equals("exit");
+    }
+
+    private static String executeBuiltin(String[] cmdWords) {
+        String command = cmdWords[0];
+
+        if (command.equals("echo")) {
+            return String.join(" ",
+                    Arrays.copyOfRange(cmdWords, 1, cmdWords.length))
+                    + System.lineSeparator();
+        }
+
+        if (command.equals("type")) {
+            return type(cmdWords[1]) + System.lineSeparator();
+        }
+
+        if (command.equals("pwd")) {
+            return System.getProperty("user.dir")
+                    + System.lineSeparator();
+        }
+
+        return "";
+    }
+
     private static void prepareStderrFile(String file, boolean append) throws Exception {
         if (file == null) {
             return;
@@ -433,22 +463,35 @@ public class Main {
     private static void executePipeline(String input, String currentDir) throws Exception {
         String[] parts = input.split("\\|", 2);
 
-        String[] leftCmd = parse(parts[0].trim());
-        String[] rightCmd = parse(parts[1].trim());
+        String[] left = parse(parts[0].trim());
+        String[] right = parse(parts[1].trim());
 
-        ProcessBuilder left = new ProcessBuilder(leftCmd);
-        left.directory(new File(currentDir));
+        byte[] leftOutput;
 
-        ProcessBuilder right = new ProcessBuilder(rightCmd);
-        right.directory(new File(currentDir));
+        if (isBuiltin(left[0])) {
+            leftOutput = executeBuiltin(left).getBytes();
+        } else {
+            Process leftProcess = new ProcessBuilder(left)
+                    .directory(new File(currentDir))
+                    .start();
 
-        right.redirectOutput(ProcessBuilder.Redirect.INHERIT);
-        right.redirectError(ProcessBuilder.Redirect.INHERIT);
+            leftOutput = leftProcess.getInputStream().readAllBytes();
+            leftProcess.waitFor();
+        }
 
-        List<Process> processes = ProcessBuilder.startPipeline(
-                List.of(left, right));
+        if (isBuiltin(right[0])) {
+            System.out.print(executeBuiltin(right));
+        } else {
+            Process rightProcess = new ProcessBuilder(right)
+                    .directory(new File(currentDir))
+                    .start();
 
-        processes.get(processes.size() - 1).waitFor();
+            rightProcess.getOutputStream().write(leftOutput);
+            rightProcess.getOutputStream().close();
+
+            rightProcess.getInputStream().transferTo(System.out);
+            rightProcess.waitFor();
+        }
     }
 
     private static String[] parse(String input) {
