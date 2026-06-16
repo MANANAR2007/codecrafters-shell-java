@@ -466,9 +466,30 @@ public class Main {
         String[] left = parse(parts[0].trim());
         String[] right = parse(parts[1].trim());
 
+        boolean leftBuiltin = isBuiltin(left[0]);
+        boolean rightBuiltin = isBuiltin(right[0]);
+
+        // Fast path: both external commands
+        if (!leftBuiltin && !rightBuiltin) {
+            ProcessBuilder p1 = new ProcessBuilder(left);
+            p1.directory(new File(currentDir));
+
+            ProcessBuilder p2 = new ProcessBuilder(right);
+            p2.directory(new File(currentDir));
+
+            p2.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+            p2.redirectError(ProcessBuilder.Redirect.INHERIT);
+
+            List<Process> processes = ProcessBuilder.startPipeline(List.of(p1, p2));
+
+            processes.get(processes.size() - 1).waitFor();
+            return;
+        }
+
+        // Builtin handling
         byte[] leftOutput;
 
-        if (isBuiltin(left[0])) {
+        if (leftBuiltin) {
             leftOutput = executeBuiltin(left).getBytes();
         } else {
             Process leftProcess = new ProcessBuilder(left)
@@ -479,7 +500,7 @@ public class Main {
             leftProcess.waitFor();
         }
 
-        if (isBuiltin(right[0])) {
+        if (rightBuiltin) {
             System.out.print(executeBuiltin(right));
         } else {
             Process rightProcess = new ProcessBuilder(right)
