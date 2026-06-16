@@ -27,7 +27,8 @@ public class Main {
                         words[i].equals("1>") ||
                         words[i].equals("2>") ||
                         words[i].equals(">>") ||
-                        words[i].equals("1>>")) {
+                        words[i].equals("1>>") ||
+                        words[i].equals("2>>")) {
                     redirectIndex = i;
                     break;
                 }
@@ -36,16 +37,22 @@ public class Main {
             String stdoutFile = null;
             String stderrFile = null;
             boolean appendStdout = false;
+            boolean appendStderr = false;
             String[] cmdWords = words;
 
             if (redirectIndex != -1) {
                 if (redirectIndex + 1 < words.length) {
                     String op = words[redirectIndex];
 
-                    if (op.equals("2>")) {
+                    if (op.equals("2>") || op.equals("2>>")) {
                         stderrFile = words[redirectIndex + 1];
+
+                        if (op.equals("2>>")) {
+                            appendStderr = true;
+                        }
                     } else {
                         stdoutFile = words[redirectIndex + 1];
+
                         if (op.equals(">>") || op.equals("1>>")) {
                             appendStdout = true;
                         }
@@ -141,7 +148,12 @@ public class Main {
                 }
 
                 if (stderrFile != null) {
-                    pb.redirectError(new File(stderrFile));
+                    if (appendStderr) {
+                        pb.redirectError(
+                                ProcessBuilder.Redirect.appendTo(new File(stderrFile)));
+                    } else {
+                        pb.redirectError(new File(stderrFile));
+                    }
                 } else {
                     pb.redirectError(ProcessBuilder.Redirect.INHERIT);
                 }
