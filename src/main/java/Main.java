@@ -129,9 +129,6 @@ public class Main {
             }
 
             else if (getExecutable(command) != null) {
-                String executable = getExecutable(command);
-                cmdWords[0] = executable;
-
                 ProcessBuilder pb = new ProcessBuilder(cmdWords);
                 pb.directory(new File(currentDir));
 
@@ -214,8 +211,7 @@ public class Main {
                     Path.of(file),
                     content,
                     java.nio.file.StandardOpenOption.CREATE,
-                    java.nio.file.StandardOpenOption.APPEND
-            );
+                    java.nio.file.StandardOpenOption.APPEND);
         } else {
             Files.writeString(Path.of(file), content);
         }
