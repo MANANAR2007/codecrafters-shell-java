@@ -16,13 +16,14 @@ public class Main {
             String input = scanner.nextLine();
 
             String[] words = parse(input);
+            if (words.length == 0) {
+                continue;
+            }
 
             int redirectIndex = -1;
 
             for (int i = 0; i < words.length; i++) {
-                if (words[i].equals(">") ||
-                        words[i].equals("1>") ||
-                        words[i].equals("2>")) {
+                if (words[i].equals(">") || words[i].equals("1>") || words[i].equals("2>")) {
                     redirectIndex = i;
                     break;
                 }
@@ -33,13 +34,19 @@ public class Main {
             String[] cmdWords = words;
 
             if (redirectIndex != -1) {
-                if (words[redirectIndex].equals("2>")) {
-                    stderrFile = words[redirectIndex + 1];
-                } else {
-                    stdoutFile = words[redirectIndex + 1];
+                if (redirectIndex + 1 < words.length) {
+                    if (words[redirectIndex].equals("2>")) {
+                        stderrFile = words[redirectIndex + 1];
+                    } else {
+                        stdoutFile = words[redirectIndex + 1];
+                    }
                 }
 
                 cmdWords = Arrays.copyOfRange(words, 0, redirectIndex);
+            }
+
+            if (cmdWords.length == 0) {
+                continue;
             }
 
             String command = cmdWords[0];
@@ -49,41 +56,50 @@ public class Main {
             }
 
             else if (command.equals("echo")) {
-                String output = String.join(" ",
-                        Arrays.copyOfRange(cmdWords, 1, cmdWords.length));
+                if (stderrFile != null) {
+                    Files.writeString(Path.of(stderrFile), "");
+                }
+
+                String output = String.join(" ", Arrays.copyOfRange(cmdWords, 1, cmdWords.length));
 
                 if (stdoutFile != null) {
-                    Files.writeString(
-                            Path.of(stdoutFile),
-                            output + System.lineSeparator());
+                    Files.writeString(Path.of(stdoutFile), output + System.lineSeparator());
                 } else {
                     System.out.println(output);
                 }
             }
 
             else if (command.equals("type")) {
+                if (stderrFile != null) {
+                    Files.writeString(Path.of(stderrFile), "");
+                }
+
                 String output = type(cmdWords[1]);
 
                 if (stdoutFile != null) {
-                    Files.writeString(
-                            Path.of(stdoutFile),
-                            output + System.lineSeparator());
+                    Files.writeString(Path.of(stdoutFile), output + System.lineSeparator());
                 } else {
                     System.out.println(output);
                 }
             }
 
             else if (command.equals("pwd")) {
+                if (stderrFile != null) {
+                    Files.writeString(Path.of(stderrFile), "");
+                }
+
                 if (stdoutFile != null) {
-                    Files.writeString(
-                            Path.of(stdoutFile),
-                            currentDir + System.lineSeparator());
+                    Files.writeString(Path.of(stdoutFile), currentDir + System.lineSeparator());
                 } else {
                     System.out.println(currentDir);
                 }
             }
 
             else if (command.equals("cd")) {
+                if (stderrFile != null) {
+                    Files.writeString(Path.of(stderrFile), "");
+                }
+
                 String dir = cmdWords[1];
 
                 File target;
@@ -101,7 +117,13 @@ public class Main {
                 if (target.exists() && target.isDirectory()) {
                     currentDir = target.getAbsolutePath();
                 } else {
-                    System.out.println("cd: " + dir + ": No such file or directory");
+                    String error = "cd: " + dir + ": No such file or directory";
+
+                    if (stderrFile != null) {
+                        Files.writeString(Path.of(stderrFile), error + System.lineSeparator());
+                    } else {
+                        System.out.println(error);
+                    }
                 }
             }
 
@@ -136,9 +158,7 @@ public class Main {
         scanner.close();
     }
 
-    // TYPE
     public static String type(String command) {
-
         String[] builtins = { "exit", "echo", "type", "pwd", "cd" };
 
         for (String builtin : builtins) {
@@ -160,9 +180,7 @@ public class Main {
         return command + ": not found";
     }
 
-    // PATH
     public static String getExecutable(String command) {
-
         String[] paths = System.getenv("PATH").split(File.pathSeparator);
 
         for (String path : paths) {
@@ -176,7 +194,6 @@ public class Main {
         return null;
     }
 
-    // Parse
     private static String[] parse(String input) {
         java.util.List<String> args = new java.util.ArrayList<>();
 
@@ -202,7 +219,6 @@ public class Main {
             }
 
             else if (inDoubleQuotes) {
-
                 if (c == '\\' && i + 1 < input.length()) {
                     char next = input.charAt(i + 1);
 
